@@ -49,6 +49,9 @@ export class AgentCore {
    * @param {string} deps.agentId
    * @param {() => number} [deps.now]
    * @param {(msg: string) => void} [deps.log]
+   * @param {{message: string, at: number}|null} [deps.lastError] what the previous connect
+   *   attempt failed with, if any — reported in heartbeatPayload() so admin can see why the agent
+   *   was offline on /admin/settings without opening logs on the shop PC.
    */
   constructor({
     store,
@@ -60,6 +63,7 @@ export class AgentCore {
     log = () => {},
     version = "1.0.0",
     hostname = null,
+    lastError = null,
   }) {
     this.store = store;
     this.printer = printer;
@@ -70,6 +74,7 @@ export class AgentCore {
     this.log = log;
     this.version = version;
     this.hostname = hostname;
+    this.lastError = lastError;
     /** station → { name, ready, detail } */
     this.printerState = {};
     /** station → Promise of the drain in progress (one at a time per station) */
@@ -123,6 +128,7 @@ export class AgentCore {
       printers: this.printerState,
       version: this.version,
       hostname: this.hostname,
+      lastError: this.lastError ?? null,
     };
   }
 

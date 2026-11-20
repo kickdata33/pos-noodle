@@ -108,6 +108,11 @@ export function PrintAgentSettings() {
             <Button size="sm" variant="ghost" className="ml-auto text-destructive" onClick={() => revoke(agent)}>
               ยกเลิก
             </Button>
+            {agent.lastError ? (
+              <span className="basis-full text-xs text-muted-foreground">
+                ปัญหาล่าสุดตอนเชื่อมต่อ ({formatTime(agent.lastError.at)}): {agent.lastError.message}
+              </span>
+            ) : null}
           </div>
         );
       })}

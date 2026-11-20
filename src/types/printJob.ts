@@ -101,4 +101,7 @@ export interface PrintAgent extends WithId {
   printers?: Partial<Record<PrintStation, { name: string; ready: boolean; detail: string }>>;
   hostname?: string | null;
   version?: string | null;
+  /** What the agent's last failed connect attempt said, if any — shown on /admin/settings so
+   * diagnosing an offline agent doesn't need opening logs on the shop PC. */
+  lastError?: { message: string; at: EpochMillis } | null;
 }

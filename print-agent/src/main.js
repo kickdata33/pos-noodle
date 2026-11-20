@@ -20,6 +20,12 @@ const HEARTBEAT_MS = 30_000;
 const POLL_MS = 20_000;
 const RECONNECT_MS = 30_000;
 const REVOKED_RETRY_MS = 5 * 60_000;
+// Right after Windows logon, the network/profile can take a few minutes to be fully ready, so a
+// failed connect attempt in that window is most likely just "not ready yet" rather than a real
+// problem — retry quickly then instead of waiting the normal 30 s every time (item: "รอนานเกือบ 10
+// นาทีกว่าจะขึ้นออนไลน์" — about 20 retries at 30 s is exactly where that came from).
+const FAST_RECONNECT_MS = 10_000;
+const FAST_RETRY_WINDOW_MS = 5 * 60_000;
 
 const configDir =
   process.env.RANPOS_AGENT_DIR ?? path.join(process.env.LOCALAPPDATA ?? os.homedir(), "RanPOS", "print-agent");
@@ -79,8 +85,12 @@ async function testPrint(config) {
   }
 }
 
-/** One connected session: listen, poll, heartbeat — until something needs a reconnect. */
-async function runSession(config) {
+/**
+ * One connected session: listen, poll, heartbeat — until something needs a reconnect.
+ * @param {object|null} lastError what the previous attempt failed with, if any — reported in this
+ *   session's heartbeats so admin can see why on /admin/settings without opening logs on the PC.
+ */
+async function runSession(config, lastError) {
   const store = await connect(config);
   log(`signed in as agent "${store.name}" (${store.agentId}) shop=${store.shopId} stations=${store.stations.join(",")}`);
   const core = new AgentCore({
@@ -92,6 +102,7 @@ async function runSession(config) {
     log,
     version: VERSION,
     hostname: os.hostname(),
+    lastError,
   });
 
   await core.checkPrinters();
@@ -151,6 +162,8 @@ async function main() {
     return;
   }
   log(`RanPOS Print Agent ${VERSION} starting on ${os.hostname()}`);
+  const startedAt = Date.now();
+  let lastError = null;
   for (;;) {
     try {
       // `loadConfig()` lives inside this same retry loop (not called once before it) on purpose —
@@ -162,14 +175,18 @@ async function main() {
       // (which is what the scheduled task's logon trigger not firing reliably was already
       // undermining) to save it.
       const config = await loadConfig();
-      await runSession(config);
+      await runSession(config, lastError);
     } catch (err) {
+      lastError = { message: err.message, at: Date.now() };
       if (err instanceof AgentAuthError) {
         log(`ERROR: ${err.message}. Retrying in 5 minutes.`);
         await sleep(REVOKED_RETRY_MS);
       } else {
-        log(`session ended: ${err.message}. Reconnecting in 30 s.`);
-        await sleep(RECONNECT_MS);
+        // Fast retries for the first few minutes after startup (see FAST_RECONNECT_MS above),
+        // then back to the normal, less noisy 30 s cadence.
+        const delay = Date.now() - startedAt < FAST_RETRY_WINDOW_MS ? FAST_RECONNECT_MS : RECONNECT_MS;
+        log(`session ended: ${err.message}. Reconnecting in ${delay / 1000} s.`);
+        await sleep(delay);
       }
     }
   }

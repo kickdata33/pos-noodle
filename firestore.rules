@@ -368,7 +368,7 @@ service cloud.firestore {
       allow update: if isPrintAgent() && request.auth.token.agentId == agentId
         && resource.data.revokedAt == null
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['lastSeenAt', 'printers', 'hostname', 'version']);
+             .hasOnly(['lastSeenAt', 'printers', 'hostname', 'version', 'lastError']);
       allow create, delete: if false;
     }
 

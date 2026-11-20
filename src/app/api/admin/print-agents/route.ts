@@ -43,6 +43,7 @@ export async function POST(request: NextRequest) {
     printers: {},
     hostname: null,
     version: null,
+    lastError: null,
   };
   const batch = db.batch();
   batch.set(ref, agent);
