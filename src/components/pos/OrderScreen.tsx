@@ -468,6 +468,11 @@ export function OrderScreen({ orderId, initialTableId, initialChannelId }: Props
   function addDealToCart(product: Product, deal: { qty: number; price: number }) {
     const current = orderRef.current;
     if (!current || !product.active) return;
+    // Same snapshot as `addItemToCart` — this path (the "โปรโมชั่นซื้อหลายชิ้น" button) used to skip
+    // it entirely, so a bundle-deal drink always defaulted to the kitchen ticket no matter what the
+    // category's dropdown said (item: "ทำไม เครื่องดื่มยังออกครัว" — category set to "บาร์น้ำ" but a
+    // promo-button drink still printed to kitchen).
+    const category = categories.find((c) => c.id === product.categoryId);
     const item: OrderItem = {
       id: crypto.randomUUID(),
       productId: product.id,
@@ -479,6 +484,8 @@ export function OrderScreen({ orderId, initialTableId, initialChannelId }: Props
       lineTotal: deal.price,
       addedAt: clock || current.updatedAt,
       bundleUnits: deal.qty,
+      ...(category?.sendToKitchen === false ? { sendToKitchen: false as const } : {}),
+      ...(category?.sendToBar === true ? { sendToBar: true as const } : {}),
     };
     applyItems([...current.items, item]);
   }
