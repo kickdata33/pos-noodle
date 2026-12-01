@@ -36,7 +36,9 @@ const PRESETS: { value: ReportPreset; label: string }[] = [
   { value: "yesterday", label: "เมื่อวาน" },
   { value: "last7", label: "7 วันล่าสุด" },
   { value: "thisWeek", label: "สัปดาห์นี้" },
+  { value: "lastWeek", label: "สัปดาห์ที่แล้ว" },
   { value: "thisMonth", label: "เดือนนี้" },
+  { value: "lastMonth", label: "เดือนที่แล้ว" },
 ];
 
 /**

@@ -72,7 +72,7 @@ export function dateKeysBetween(startKey: string, endKey: string): string[] {
   return keys;
 }
 
-export type ReportPreset = "today" | "yesterday" | "last7" | "thisWeek" | "thisMonth";
+export type ReportPreset = "today" | "yesterday" | "last7" | "thisWeek" | "lastWeek" | "thisMonth" | "lastMonth";
 
 export interface DateRange {
   startKey: string;
@@ -102,9 +102,24 @@ export function resolvePreset(preset: ReportPreset, nowMs: number = Date.now()):
       const monday = addDaysToKey(todayKey, -bangkokWeekday(nowMs));
       return rangeFromKeys(monday, addDaysToKey(monday, 6));
     }
+    case "lastWeek": {
+      const thisMonday = addDaysToKey(todayKey, -bangkokWeekday(nowMs));
+      const lastMonday = addDaysToKey(thisMonday, -7);
+      return rangeFromKeys(lastMonday, addDaysToKey(lastMonday, 6));
+    }
     case "thisMonth": {
       const [y, m] = todayKey.split("-");
       return rangeFromKeys(`${y}-${m}-01`, todayKey);
+    }
+    case "lastMonth": {
+      const [y, m] = todayKey.split("-");
+      const lastMonthKey = shiftMonthKey(`${y}-${m}`, -1);
+      const [ly, lm] = lastMonthKey.split("-").map(Number);
+      // Full calendar month, not clipped to today — same reasoning as `dateKeysInMonth` in
+      // `shopCalendar.ts`: "last month" means the whole thing, never partial.
+      const daysInLastMonth = new Date(Date.UTC(ly, lm, 0)).getUTCDate();
+      const lastMonthStart = `${lastMonthKey}-01`;
+      return rangeFromKeys(lastMonthStart, addDaysToKey(lastMonthStart, daysInLastMonth - 1));
     }
   }
 }

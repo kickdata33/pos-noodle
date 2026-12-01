@@ -107,6 +107,33 @@ test("resolvePreset: 'today' and 'thisWeek' anchor correctly to a known Wednesda
   const last7 = resolvePreset("last7", now);
   assert.equal(last7.startKey, "2026-01-01");
   assert.equal(last7.endKey, "2026-01-07");
+
+  const lastWeek = resolvePreset("lastWeek", now);
+  assert.equal(lastWeek.startKey, "2025-12-29"); // Monday, the week before
+  assert.equal(lastWeek.endKey, "2026-01-04"); // Sunday, the week before
+
+  const thisMonth = resolvePreset("thisMonth", now);
+  assert.equal(thisMonth.startKey, "2026-01-01");
+  assert.equal(thisMonth.endKey, "2026-01-07"); // clipped to today — the month isn't over yet
+
+  const lastMonth = resolvePreset("lastMonth", now);
+  assert.equal(lastMonth.startKey, "2025-12-01");
+  assert.equal(lastMonth.endKey, "2025-12-31"); // the *whole* previous month, not clipped
+});
+
+test("resolvePreset: 'lastMonth' crosses a year boundary and handles a short month", () => {
+  // Anchor in March so "last month" is February — also exercises the leap-year-agnostic
+  // days-in-month lookup (2026 isn't a leap year, so Feb has 28 days here).
+  const marchNow = Date.UTC(2026, 2, 15, 5, 0);
+  const febLastMonth = resolvePreset("lastMonth", marchNow);
+  assert.equal(febLastMonth.startKey, "2026-02-01");
+  assert.equal(febLastMonth.endKey, "2026-02-28");
+
+  // Anchor in January so "last month" wraps back into the previous year's December.
+  const janNow = Date.UTC(2026, 0, 15, 5, 0);
+  const decLastMonth = resolvePreset("lastMonth", janNow);
+  assert.equal(decLastMonth.startKey, "2025-12-01");
+  assert.equal(decLastMonth.endKey, "2025-12-31");
 });
 
 test("customRange swaps an inverted from/to instead of returning an empty range", () => {
