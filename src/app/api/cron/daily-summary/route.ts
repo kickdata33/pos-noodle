@@ -45,7 +45,28 @@ export async function GET(request: NextRequest) {
   const expected = secret ? `Bearer ${secret}` : null;
 
   if (!expected || !auth || !constantTimeEquals(auth, expected)) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    // TEMPORARY diagnostic (remove once the "daily summary never sends" mystery is solved) —
+    // only returned when explicitly asked for via `?debug=1`, and never echoes the actual secret
+    // or header value, just whether each is present and how long it is. Lets us tell "CRON_SECRET
+    // isn't set on this deployment at all" apart from "it's set but doesn't match what was sent"
+    // without ever printing a credential into a response or a log.
+    const debug = request.nextUrl.searchParams.get("debug") === "1";
+    return NextResponse.json(
+      {
+        error: "unauthorized",
+        ...(debug
+          ? {
+              debug: {
+                hasSecretEnv: !!secret,
+                secretLength: secret?.length ?? 0,
+                hasAuthHeader: !!auth,
+                authHeaderLength: auth?.length ?? 0,
+              },
+            }
+          : {}),
+      },
+      { status: 401 }
+    );
   }
 
   const force = request.nextUrl.searchParams.get("force") === "1";
