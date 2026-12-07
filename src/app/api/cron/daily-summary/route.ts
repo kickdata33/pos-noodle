@@ -70,10 +70,25 @@ export async function GET(request: NextRequest) {
   }
 
   const force = request.nextUrl.searchParams.get("force") === "1";
+  const debug = request.nextUrl.searchParams.get("debug") === "1";
   const db = getAdminDb();
-  const [daily, weekly] = await Promise.all([
-    runDailySummaryCron(db, { force }),
-    runWeeklySummaryCron(db, { force }),
-  ]);
-  return NextResponse.json({ daily, weekly });
+  try {
+    const [daily, weekly] = await Promise.all([
+      runDailySummaryCron(db, { force }),
+      runWeeklySummaryCron(db, { force }),
+    ]);
+    return NextResponse.json({ daily, weekly });
+  } catch (err) {
+    // TEMPORARY diagnostic (remove alongside the one above once this is solved) — this route
+    // previously had no try/catch at all, so any Firestore/Telegram error (e.g. a missing
+    // composite index) surfaced only as an opaque Next.js 500 with no body, completely invisible
+    // from outside Vercel's own function logs. Echo the message/stack when `debug=1` so we can
+    // see it from a plain curl instead of needing dashboard access.
+    const message = err instanceof Error ? err.message : String(err);
+    const stack = err instanceof Error ? err.stack : undefined;
+    return NextResponse.json(
+      { error: "internal", ...(debug ? { message, stack } : {}) },
+      { status: 500 }
+    );
+  }
 }
