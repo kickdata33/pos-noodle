@@ -87,9 +87,25 @@ export default function ReportsPage() {
   useEffect(() => {
     if (!shopId) return;
     shopRepository.getSettings(shopId).then((settings) => {
-      if (settings) setCurrency(settings.currency);
+      if (!settings) return;
+      setCurrency(settings.currency);
+      if (settings.businessDayCutoff) {
+        setFromHour(settings.businessDayCutoff.fromHour);
+        setToHour(settings.businessDayCutoff.toHour);
+      }
     });
   }, [shopId]);
+
+  // Shared with `/admin/accounting`'s own hour dropdowns via the same `ShopSettings.businessDayCutoff`
+  // field — picking an hour here remembers it there too, and vice versa (item: "จะให้มันจำค่ายังไง").
+  function handleFromHourChange(hour: number) {
+    setFromHour(hour);
+    if (shopId) shopRepository.updateSettings(shopId, { businessDayCutoff: { fromHour: hour, toHour } });
+  }
+  function handleToHourChange(hour: number) {
+    setToHour(hour);
+    if (shopId) shopRepository.updateSettings(shopId, { businessDayCutoff: { fromHour, toHour: hour } });
+  }
 
   // สำหรับการ์ด "เปรียบเทียบค่าใช้จ่ายกับรายได้ Delivery" ด้านล่าง — เบา (ร้านนี้มีไม่กี่รายการ/วัน)
   // เลยใช้ live subscription ตรงๆ แบบเดียวกับหน้าบัญชี/หน้ายอดขาย Delivery แล้วกรองตามช่วงวันที่
@@ -332,9 +348,9 @@ export default function ReportsPage() {
               <Switch id="business-day" checked={useBusinessDay} onCheckedChange={setUseBusinessDay} />
               {useBusinessDay && (
                 <>
-                  <HourSelect label="จาก" value={fromHour} onChange={setFromHour} />
+                  <HourSelect label="จาก" value={fromHour} onChange={handleFromHourChange} />
                   <span className="text-xs text-muted-foreground">ถึง</span>
-                  <HourSelect label="ถึง" value={toHour} onChange={setToHour} />
+                  <HourSelect label="ถึง" value={toHour} onChange={handleToHourChange} />
                 </>
               )}
             </div>

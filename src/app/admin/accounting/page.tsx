@@ -91,7 +91,9 @@ export default function AccountingPage() {
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
   // Business-day boundary — defaults match the shop's real operating hours (16:00-04:00), not
-  // K SHOP's settlement cutoff (23:00) — see `lib/pos/reconciliation.ts`'s file comment.
+  // K SHOP's settlement cutoff (23:00) — see `lib/pos/reconciliation.ts`'s file comment. Overridden
+  // below from `ShopSettings.businessDayCutoff` once settings load, and persisted back there
+  // whenever the admin picks a different hour (see `handleFromHourChange`/`handleToHourChange`).
   const [fromHour, setFromHour] = useState(16);
   const [toHour, setToHour] = useState(6);
 
@@ -115,9 +117,26 @@ export default function AccountingPage() {
   useEffect(() => {
     if (!shopId) return;
     shopRepository.getSettings(shopId).then((settings) => {
-      if (settings) setCurrency(settings.currency);
+      if (!settings) return;
+      setCurrency(settings.currency);
+      if (settings.businessDayCutoff) {
+        setFromHour(settings.businessDayCutoff.fromHour);
+        setToHour(settings.businessDayCutoff.toHour);
+      }
     });
   }, [shopId]);
+
+  // Persists whichever hour the admin just picked so the dropdowns remember it next visit instead
+  // of resetting to the 16:00–06:00 default every time (item: "จะให้มันจำค่ายังไง") — shared with
+  // `/admin/reports`'s "ใช้วันทำการ" toggle via the same `ShopSettings.businessDayCutoff` field.
+  function handleFromHourChange(hour: number) {
+    setFromHour(hour);
+    if (shopId) shopRepository.updateSettings(shopId, { businessDayCutoff: { fromHour: hour, toHour } });
+  }
+  function handleToHourChange(hour: number) {
+    setToHour(hour);
+    if (shopId) shopRepository.updateSettings(shopId, { businessDayCutoff: { fromHour, toHour: hour } });
+  }
 
   useEffect(() => {
     if (!shopId) return;
@@ -320,9 +339,9 @@ export default function AccountingPage() {
 
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <Label className="text-sm text-muted-foreground">1 วันทำการ นับตั้งแต่</Label>
-          <HourSelect label="จาก" value={fromHour} onChange={setFromHour} />
+          <HourSelect label="จาก" value={fromHour} onChange={handleFromHourChange} />
           <span className="text-sm text-muted-foreground">ถึง</span>
-          <HourSelect label="ถึง" value={toHour} onChange={setToHour} />
+          <HourSelect label="ถึง" value={toHour} onChange={handleToHourChange} />
           <span className="text-sm text-muted-foreground">ของวันถัดไป{loading && " · กำลังโหลด..."}</span>
         </div>
 

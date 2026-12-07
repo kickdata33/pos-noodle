@@ -154,6 +154,17 @@ export interface ShopSettings extends WithId {
     delivery: boolean;
     payroll: boolean;
   };
+  /**
+   * The shop's real operating-hours cutoff for "1 วันทำการ" grouping — remembered so `/admin/accounting`
+   * (always groups this way) and `/admin/reports`'s "ใช้วันทำการ" toggle don't make the admin re-pick
+   * the same two hour dropdowns every visit (item: "จะให้มันจำค่ายังไง จะได้ไม่ต้องเลือกเวลาเองตลอด").
+   * Shop-wide, not per-device/per-staff, since it describes a fact about the shop (when its business
+   * day actually starts), not a personal viewing preference — one admin changing it is meant to update
+   * it everywhere. `toHour` is read-only display (see `/admin/accounting`'s `HourSelect` usage comment
+   * for why grouping only needs `fromHour`). `undefined` (every shop before this field existed) falls
+   * back to the 16:00–06:00 default both pages already hardcoded.
+   */
+  businessDayCutoff?: { fromHour: number; toHour: number } | null;
   updatedAt: EpochMillis;
 }
 
