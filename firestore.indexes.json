@@ -163,6 +163,14 @@
       ]
     },
     {
+      "collectionGroup": "dailyFloats",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "shopId", "order": "ASCENDING" },
+        { "fieldPath": "businessDayKey", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "deliveryPayouts",
       "queryScope": "COLLECTION",
       "fields": [
